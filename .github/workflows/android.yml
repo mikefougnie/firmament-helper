@@ -1,0 +1,39 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        run: ./gradlew --no-daemon assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmament-helper-release-apk
+          path: app/build/outputs/apk/release/*.apk
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then TAG="$GITHUB_REF_NAME"; else
+            TAG="v$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)"; fi
+          cp app/build/outputs/apk/release/app-release.apk "FirmamentHelper-$TAG.apk"
+          gh release create "$TAG" "FirmamentHelper-$TAG.apk" --target "$GITHUB_SHA" \
+            --title "Firmament Helper $TAG" --prerelease \
+            --notes "Open-source (GPL-3.0) media helper for Firmament. Download the APK and open it on your phone."
