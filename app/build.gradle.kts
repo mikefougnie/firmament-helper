@@ -40,4 +40,5 @@ android {
 dependencies {
     // GPL-3.0 Android yt-dlp wrapper. This is why Firmament Helper is open source (GPL-3.0).
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
+    implementation("androidx.core:core-ktx:1.13.1")
 }
